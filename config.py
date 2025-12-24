@@ -90,6 +90,10 @@ OPEN_GRIPPER = 5
 CLOSE_GRIPPER = 6
 TASK_COMPLETED = 7
 RESET_ENVIRONMENT = 8
+QUERY_OBJECT_POSITIONS = 9
+PICK_OBJECT = 10
+PUSH_OBJECT = 11
+PICK_PLACE_OBJECT = 12
 
 # Paths
 rgb_image_wrist_path = "./images/rgb_image_wrist.png"

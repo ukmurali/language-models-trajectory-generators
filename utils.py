@@ -1,3 +1,6 @@
+import glob
+import os
+
 import pybullet as p
 import numpy as np
 import cv2 as cv
@@ -229,3 +232,69 @@ def get_bounding_cube_from_point_cloud(image, masks, depth_array, camera_positio
 
     bounding_cubes = np.array(bounding_cubes, dtype=np.float64) if len(bounding_cubes) else np.zeros((0,))
     return bounding_cubes, bounding_cubes_orientations
+
+
+def get_place_position_from_command(command, can_pos):
+    command = command.lower()
+
+    # default = right side 30cm away
+    offset = np.array([0.3, 0, 0])
+    if "right" in command:
+        offset = np.array([0.30, 0.0, 0])
+    elif "left" in command:
+        offset = np.array([-0.30, 0.0, 0])
+    elif "forward" in command:
+        offset = np.array([0.0, 0.30, 0])
+    elif "back" in command or "backward" in command:
+        offset = np.array([0.0, -0.30, 0])
+    elif "center" in command:
+        offset = np.array([0.0, 0.0, 0])
+
+    place_pos = can_pos + offset
+    place_pos[2] = 0.015   # keep height safe
+    return place_pos
+
+
+def clear_segmentation_files():
+    """
+    Completely clears all segmentation/XMem temporary files so that
+    detect_object() starts fresh after RESET_ENVIRONMENT.
+    Safe to call even if files don't exist.
+    """
+
+    paths_to_clear = [
+        config.xmem_input_path,                 # XMem input
+        config.rgb_image_head_path,             # Head RGB
+        config.depth_image_head_path,           # Head Depth
+        config.rgb_image_wrist_path,            # Wrist RGB
+        config.depth_image_wrist_path,          # Wrist Depth
+    ]
+
+    # Remove individual known files
+    for path in paths_to_clear:
+        try:
+            if os.path.exists(path):
+                os.remove(path)
+        except Exception as e:
+            print(f"[WARN] Could not remove file {path}: {e}")
+
+    # Remove XMem output images (e.g., masks_000.png)
+    try:
+        for file in glob.glob(config.xmem_output_path.format(step="*")):
+            os.remove(file)
+    except Exception as e:
+        print(f"[WARN] Could not clear XMem output files: {e}")
+
+    # Remove trajectory RGB/Depth images
+    try:
+        for file in glob.glob(config.rgb_image_trajectory_path.format(step="*")):
+            os.remove(file)
+        for file in glob.glob(config.depth_image_trajectory_path.format(step="*")):
+            os.remove(file)
+    except Exception as e:
+        print(f"[WARN] Could not clear trajectory images: {e}")
+
+    print("[INFO] All segmentation, XMem, and debug files cleared.")
+
+
+

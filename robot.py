@@ -44,6 +44,45 @@ class Robot:
                 i += 1
                 self.joint_indices.append(j)
 
+        # -------------------------------
+        # Detect gripper finger LINKS
+        # -------------------------------
+        self.gripper_finger_links = []
+
+        for j in range(p.getNumJoints(self.id)):
+            info = p.getJointInfo(self.id, j)
+            joint_name = info[1].decode("utf-8")
+            link_name = info[12].decode("utf-8")
+
+            # Typical finger link naming
+            if ("finger" in link_name.lower()) or ("gripper" in link_name.lower()):
+                self.gripper_finger_links.append(j)
+
+            print("Detected gripper finger links:", self.gripper_finger_links)
+
+        self.gripper_joint_indices = []
+        self.gripper_open_position = {}
+        self.gripper_closed_position = {}
+
+        for j in range(p.getNumJoints(self.id)):
+            info = p.getJointInfo(self.id, j)
+            joint_name = info[1].decode("utf-8")
+            joint_type = info[2]
+
+            # Detect gripper/finger joints by name
+            if joint_type == p.JOINT_REVOLUTE or joint_type == p.JOINT_PRISMATIC:
+                if "finger" in joint_name or "gripper" in joint_name:
+                    self.gripper_joint_indices.append(j)
+
+                    lower = info[8]
+                    upper = info[9]
+
+                    # Closed = lower limit, Open = upper limit
+                    self.gripper_closed_position[j] = lower
+                    self.gripper_open_position[j] = upper
+
+        print("Detected gripper joints:", self.gripper_joint_indices)
+
     def move(self, env, ee_target_position, ee_target_orientation_e, gripper_open, is_trajectory):
 
         if self.robot == "sawyer":
